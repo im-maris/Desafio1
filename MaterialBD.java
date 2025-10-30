@@ -17,7 +17,7 @@ public class MaterialBD {
                             "IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='LIBROS' AND xtype='U') " +
                                     "BEGIN " +
                                     "CREATE TABLE LIBROS (" +
-                                    "codigo INT PRIMARY KEY IDENTITY(1,1), " +   // autoincremental
+                                    "codigo INT PRIMARY KEY IDENTITY(1,1), " +   //
                                     "autor VARCHAR(50), " +
                                     "paginas INT, " +
                                     "editorial VARCHAR(50), " +
@@ -41,51 +41,6 @@ public class MaterialBD {
         }
     }
 
-    public void recorrerTabla(Materiales m) {
-        Connection conn = ConexionSQL.conectar();
-        if (conn != null) {
-            if (m instanceof Libros) {
-                Libros libro = (Libros) m;
-                String codigo = libro.getCodigo();
-                String titulo = libro.getTitulo();
-                String autor = libro.getAutor();
-                int paginas = libro.getPaginas();
-                String editorial = libro.getEditorial();
-                int isbn  = libro.getIsbn();
-                int anio = libro.getAnio();
-                int disponibles = libro.getDisponibles(); // valor inicial
-
-                String sqlSelect = "SELECT * FROM LIBROS WHERE titulo = ? AND autor = ? AND editorial = ? AND paginas = ? AND isbn = ? AND anio = ?";
-                PreparedStatement psSelect = conn.prepareStatement(sqlSelect);
-                psSelect.setString(1, titulo);
-                psSelect.setString(2, autor);
-                psSelect.setString(3, editorial);
-                psSelect.setInt(4, paginas);
-                psSelect.setInt(5, isbn);
-                psSelect.setInt(6, anio);
-
-                ResultSet rs = psSelect.executeQuery();
-
-                if (rs.next()) {
-                    // Si existe, actualizar disponibles
-                    int disponiblesBD = rs.getInt("disponibles"); // **nuevo nombre**
-                    String updateSql = "UPDATE LIBROS SET disponibles = ? WHERE isbn = ?";
-                    PreparedStatement psUpdate = conn.prepareStatement(updateSql);
-                    psUpdate.setInt(1, disponiblesBD + 1);
-                    psUpdate.setInt(2, isbn);
-                    psUpdate.executeUpdate();
-                    psUpdate.close();
-
-                    System.out.println("El libro ya existía, se sumó 1 a las existencias.");
-                } else {
-                    // Aquí va la lógica para insertar nuevo libro si no existe
-                }
-
-                rs.close();
-                psSelect.close();
-            }
-        }
-    }
 
     public void agregarMaterial(Materiales m){
         Connection conn = ConexionSQL.conectar();
@@ -116,7 +71,7 @@ public class MaterialBD {
                 ps.setInt(6, isbn);
                 ps.setInt(7, anio);
                 ps.executeUpdate();
-                System.out.println("Libro insertado");
+                System.out.println("Libro insertado ");
                 conn.close();
 
             }catch(Exception e){
@@ -126,5 +81,95 @@ public class MaterialBD {
 
         }
 
+    }
+
+    public void modificarMaterial(Materiales m, String atributo, String valor){
+        Connection conn = ConexionSQL.conectar();
+        if (m instanceof Libros){
+            Libros libro = (Libros) m;
+            String codigo = libro.getCodigo();
+            String sql = "";
+
+            try {
+                switch (atributo.toLowerCase()){
+                    case "codigo":
+                        sql = "UPDATE LIBROS SET codigo = ? WHERE codigo = ?";
+                        break;
+                    case "titulo":
+                        sql = "UPDATE LIBROS SET titulo = ? WHERE codigo = ?";
+                        break;
+                    case "autor":
+                        sql = "UPDATE LIBROS SET autor = ? WHERE codigo = ?";
+                        break;
+                    case "paginas":
+                        sql = "UPDATE LIBROS SET paginas = ? WHERE codigo = ?";
+                        break;
+                    case "editorial":
+                        sql = "UPDATE LIBROS SET editorial = ? WHERE codigo = ?";
+                        break;
+                    case "isbn":
+                        sql = "UPDATE LIBROS SET isbn = ? WHERE codigo = ?";
+                        break;
+                    case "anio":
+                        sql = "UPDATE LIBROS SET anio = ? WHERE codigo = ?";
+                        break;
+                    default:
+                        System.out.println("Atributo no válido");
+                        return;
+                }
+
+                PreparedStatement ps = conn.prepareStatement(sql);
+
+                // Si el atributo es numérico
+                if (atributo.equalsIgnoreCase("isbn") || atributo.equalsIgnoreCase("anio")){
+                    ps.setInt(1, Integer.parseInt(valor));
+                } else {
+                    ps.setString(1, valor);
+                }
+                ps.setString(2, codigo); // condición WHERE
+                int filas = ps.executeUpdate();
+
+                if(filas > 0){
+                    System.out.println("Libro actualizado ");
+                } else {
+                    System.out.println("No se encontró el libro con código - " + codigo);
+                }
+
+                conn.close();
+
+            } catch(Exception e){
+                System.out.println("Error al actualizar - " + e.getMessage());
+            }
+        }
+    }
+
+    public void eliminarMaterial(Materiales m){
+        Connection conn = ConexionSQL.conectar();
+        if (m instanceof Libros){
+            Libros libro = (Libros) m;
+            String codigo = libro.getCodigo();
+
+            try {
+                String sql = "DELETE FROM LIBROS WHERE codigo = ?";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setString(1, codigo);
+
+                int filas = ps.executeUpdate(); // devuelve cuántas filas se eliminaron
+
+                if(filas > 0){
+                    System.out.println("Libro eliminad");
+                } else {
+                    System.out.println("No se encontró un libro con código - " + codigo);
+                }
+
+                conn.close();
+
+            } catch(Exception e){
+                System.out.println("Error al eliminar - " + e.getMessage());
+            }
+
+        }
+
+        
     }
 }
